@@ -7,9 +7,9 @@ export function filmIdentity(upload){
 }
 export function exactFilm(entities,identity){
  const matches=entities.filter(e=>{
-  const film=/\bfilm\b/i.test(e.descriptions?.en?.value||'')||(e.claims?.P31||[]).some(c=>['Q11424','Q24869'].includes(c.mainsnak?.datavalue?.value?.id));
-  const labels=[e.labels?.en?.value,e.labels?.hi?.value,...(e.aliases?.en||[]).map(a=>a.value),...(e.aliases?.hi||[]).map(a=>a.value)];
+  const film=(!/soundtrack|film score|album|song/i.test(e.descriptions?.en?.value||'')&&/\bfilm\b/i.test(e.descriptions?.en?.value||''))||(e.claims?.P31||[]).some(c=>['Q11424','Q24869'].includes(c.mainsnak?.datavalue?.value?.id));
+  const labels=[e.sitelinks?.enwiki?.title?.replace(/ \((?:\d{4} )?film\)$/i,''),e.labels?.en?.value,e.labels?.hi?.value,...(e.aliases?.en||[]).map(a=>a.value),...(e.aliases?.hi||[]).map(a=>a.value)];
   const years=(e.claims?.P577||[]).filter(c=>c.rank!=='deprecated').map(c=>Number(String(c.mainsnak?.datavalue?.value?.time||'').slice(1,5)));
-  return film&&labels.some(t=>t&&normalized(t)===normalized(identity.title))&&(!identity.year||years.includes(identity.year));
+  return film&&labels.some(t=>t&&normalized(t)===normalized(identity.title))&&(!identity.year||years.includes(identity.year)||(normalized(identity.title).split(' ').length>=4&&years.some(y=>Math.abs(y-identity.year)<=1)));
  });return matches.length===1?matches[0]:null;
 }
