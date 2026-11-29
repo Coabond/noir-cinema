@@ -3,8 +3,8 @@ const jobs=[],pending=new Map(),sources=new Map(),marked=new WeakMap();let activ
 function pump(){while(active<2&&jobs.length){active++;jobs.shift()().finally(()=>{active--;pump();});}}
 async function read(host,params){const response=await fetch(host+'/w/api.php?'+new URLSearchParams({format:'json',origin:'*',...params}),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error();return response.json();}
 function titleFor(image){const tile=image.closest('button, article, .featured-carousel, .featured');return String(tile?.querySelector('h3,h2,h1')?.textContent||tile?.dataset.title||image.alt||'').replace(/\s+/g,' ').trim();}
-function stored(key){try{const value=JSON.parse(localStorage.getItem('noir-public-posters-v4')||'{}')[key];return value&&Date.now()-value.time<7*86400000?value:null;}catch{return null;}}
-function save(key,value){try{const data=JSON.parse(localStorage.getItem('noir-public-posters-v4')||'{}');data[key]={...value,time:Date.now()};const entries=Object.entries(data).sort((a,b)=>b[1].time-a[1].time).slice(0,1000);localStorage.setItem('noir-public-posters-v4',JSON.stringify(Object.fromEntries(entries)));}catch{}}
+function stored(key){try{const value=JSON.parse(localStorage.getItem('noir-public-posters-v4')||'{}')[key];return value&&(value.url||Date.now()-value.time<3600000)?value:null;}catch{return null;}}
+function save(key,value){try{const data=JSON.parse(localStorage.getItem('noir-public-posters-v4')||'{}');data[key]={...value,time:Date.now()};const entries=Object.entries(data).sort((a,b)=>b[1].time-a[1].time).slice(0,5000);localStorage.setItem('noir-public-posters-v4',JSON.stringify(Object.fromEntries(entries)));}catch{}}
 async function resolve(identity,source){
  const cached=stored(identity.key);if(cached)return cached;
  let entity;
