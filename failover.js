@@ -105,6 +105,7 @@
       }
       const normalize = async (response2, owner) => {
         if (url.pathname === "/playback/activate" && response2.ok) activationBackend = owner;
+        if (owner === "backup" && await quotaExceeded(response2)) return Response.json({ error: "The backup Cloudflare account has also reached its daily database limit.", code: "NOIR_BACKUP_DAILY_LIMIT" }, { status: 503 });
         if (owner === "backup" && response2.status === 401) return Response.json({ error: "The backup session is unavailable. Lock and unlock NOIR once to reconnect the backup." }, { status: 409 });
         if (paired && response2.ok && url.pathname === "/api/library" && req.method === "POST") {
           try {
@@ -206,8 +207,28 @@
         return normalize(response2, "primary");
       }
       if (url.pathname === "/playback/poll" && activationBackend) return activationBackend === "backup" ? useBackup() : normalize(await native(req), "primary");
-      if (active() && canUseBackup || pair?.backupOnly && canUseBackup) return useBackup();
       const canReplay = ["GET", "HEAD"].includes(req.method) || url.pathname === "/playback/resolve";
+      if (active() && canUseBackup || pair?.backupOnly && canUseBackup) {
+        let alternate;
+        try {
+          alternate = await useBackup();
+        } catch (error) {
+          if (!paired || !canReplay || req.signal.aborted) throw error;
+        }
+        if (paired && canReplay && (!alternate || await quotaExceeded(alternate))) {
+          try {
+            const primaryResponse = await native(req.clone());
+            if (primaryResponse.ok) {
+              remove(routeKey);
+              return normalize(primaryResponse, "primary");
+            }
+            if (alternate && await quotaExceeded(primaryResponse)) return Response.json({ error: "Both Cloudflare accounts have reached their daily database limits. Saved browsing remains available; private playback needs a database allowance.", code: "NOIR_BOTH_DAILY_LIMIT" }, { status: 503 });
+          } catch {
+          }
+        }
+        if (alternate) return alternate;
+        throw new TypeError("Both NOIR services are unavailable.");
+      }
       let response;
       try {
         response = await native(req.clone());
@@ -230,4 +251,3 @@
   }
   if (typeof window !== "undefined") installFailover(window);
 })();
-
