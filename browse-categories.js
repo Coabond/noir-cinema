@@ -4,7 +4,7 @@ const original=window.fetch.bind(window),origins=new Set([location.origin,'https
 
 let category='all',ott='all',quality='all',region='all',nav,searchReady=null,pendingRefresh=false,availabilityProgress='',filterError='',ottTemplate=null,checkingOTT=false;
 
-const categories=[['all','All content'],['movies','Movies'],['series','Web Series'],['songs','Songs'],['3d','3D'],['other','Other']];
+const categories=[['all','All content'],['movies','Movies'],['series','Web Series'],['3d','3D'],['other','Other']];
 
 const platforms=['Netflix','Prime Video','SonyLIV','ZEE5','JioHotstar','Apple TV+','Hulu','MX Player'];
 
